@@ -1,45 +1,47 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
-import { increaseApiLimit , checkApiLimit } from "@/lib/api-limit";
+import { increaseApiLimit, checkApiLimit } from "@/lib/api-limit";
 import { checkSubscription } from "@/lib/subscription";
-const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-});
+import { CHAT_MODEL, chatMessagesSchema } from "@/lib/ai";
 
-// const openai = new OpenAIApi(configuration);
+export const maxDuration = 60;
 
-export async function POST(
-    req: Request
-) {
-    try{
-        const {userId} = await auth();
-        const body = await req.json();
-        const {messages} = body;
-        if(!userId){
-            return new NextResponse("Unauthorized",{status:401});
+export async function POST(req: Request) {
+    try {
+        const { userId } = await auth();
+        if (!userId) {
+            return new NextResponse("Unauthorized", { status: 401 });
         }
-        if(!openai.apiKey){
-            return new NextResponse("OpenAI API Key not configured",{status:500});
+        if (!process.env.OPENAI_API_KEY) {
+            return new NextResponse("OpenAI API Key not configured", { status: 500 });
         }
-        if(!messages){
-            return new NextResponse("Messages are required",{status:400});
+        const body = await req.json().catch(() => null);
+        const messages = chatMessagesSchema.safeParse(body?.messages);
+        if (!messages.success) {
+            return new NextResponse("Messages are required", { status: 400 });
         }
-        const freeTrial = await checkApiLimit();
-        const isPro = await checkSubscription();
-        if(!freeTrial && !isPro){
-            return new NextResponse("Free trial has expired.",{status:403});
+        const [freeTrial, isPro] = await Promise.all([checkApiLimit(), checkSubscription()]);
+        if (!freeTrial && !isPro) {
+            return new NextResponse("Free trial has expired.", { status: 403 });
         }
+
+        const openai = new OpenAI();
         const response = await openai.chat.completions.create({
-            model: "gpt-4o-mini",
-            messages
+            model: CHAT_MODEL,
+            reasoning_effort: "low",
+            messages: messages.data,
         });
-        if(!isPro){
+
+        if (!isPro) {
             await increaseApiLimit();
         }
-        return NextResponse.json(response.choices[0].message);
-    } catch(error){
-        console.log("[CONVERSATION_ERROR",error);
-        return new NextResponse("Internal Error",{status:500});
+        return NextResponse.json({
+            role: "assistant",
+            content: response.choices[0]?.message.content ?? "",
+        });
+    } catch (error) {
+        console.error("[CONVERSATION_ERROR]", error);
+        return new NextResponse("Internal Error", { status: 500 });
     }
 }

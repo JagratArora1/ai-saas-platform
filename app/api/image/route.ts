@@ -1,53 +1,57 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
-import { increaseApiLimit , checkApiLimit } from "@/lib/api-limit";
+import { increaseApiLimit, checkApiLimit } from "@/lib/api-limit";
 import { checkSubscription } from "@/lib/subscription";
+import { IMAGE_MODEL, imageRequestSchema } from "@/lib/ai";
 
+export const maxDuration = 120;
 
-const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-});
+export async function POST(req: Request) {
+    try {
+        const { userId } = await auth();
+        if (!userId) {
+            return new NextResponse("Unauthorized", { status: 401 });
+        }
+        if (!process.env.OPENAI_API_KEY) {
+            return new NextResponse("OpenAI API Key not configured", { status: 500 });
+        }
+        const body = await req.json().catch(() => null);
+        const request = imageRequestSchema.safeParse(body);
+        if (!request.success) {
+            return new NextResponse("Prompt, amount and resolution are required", { status: 400 });
+        }
+        const { prompt, amount, resolution } = request.data;
+        const [freeTrial, isPro] = await Promise.all([checkApiLimit(), checkSubscription()]);
+        if (!freeTrial && !isPro) {
+            return new NextResponse("Free trial has expired.", { status: 403 });
+        }
 
-// const openai = new OpenAIApi(configuration);
-
-export async function POST(
-    req: Request
-) {
-    try{
-        const {userId} = await auth();
-        const body = await req.json();
-        const {prompt,amount=1,resolution="512x512"} = body;
-        if(!userId){
-            return new NextResponse("Unauthorized",{status:401});
-        }
-        if(!openai.apiKey){
-            return new NextResponse("OpenAI API Key not configured",{status:500});
-        }
-        if(!prompt){
-            return new NextResponse("Prompt is required",{status:400});
-        }
-        if(!amount){
-            return new NextResponse("Amount is required",{status:400});
-        }
-        if(!resolution){
-            return new NextResponse("Resolution is required",{status:400});
-        }
-        const freeTrial = await checkApiLimit();
-        const isPro = await checkSubscription();
-        if(!freeTrial && !isPro){
-            return new NextResponse("Free trial has expired.",{status:403});
-        }
+        // GPT Image models return base64 data, not hosted URLs. JPEG keeps the
+        // response well under Vercel's 4.5 MB function response limit.
+        const openai = new OpenAI();
         const response = await openai.images.generate({
+            model: IMAGE_MODEL,
             prompt,
-            n: parseInt(amount,10),
+            n: amount,
             size: resolution,
+            quality: "medium",
+            output_format: "jpeg",
+            output_compression: 80,
         });
-        if(!isPro)
+        const images = (response.data ?? []).flatMap((image) =>
+            image.b64_json ? [`data:image/jpeg;base64,${image.b64_json}`] : image.url ? [image.url] : [],
+        );
+        if (images.length === 0) {
+            throw new Error("The image model returned no images");
+        }
+
+        if (!isPro) {
             await increaseApiLimit();
-        return NextResponse.json(response.data);
-    } catch(error){
-        console.log("[IMAGE_ERROR",error);
-        return new NextResponse("Internal Error",{status:500});
+        }
+        return NextResponse.json(images);
+    } catch (error) {
+        console.error("[IMAGE_ERROR]", error);
+        return new NextResponse("Internal Error", { status: 500 });
     }
 }

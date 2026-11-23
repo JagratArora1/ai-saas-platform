@@ -1,4 +1,3 @@
-/* eslint-disable react/react-in-jsx-scope */
 "use client";
 
 
@@ -76,11 +75,12 @@ const Sidebar = ({
                     <div className="relative w-8 h-8 mr-4">
                         <Image
                             fill
+                            sizes="32px"
                             alt="Logo"
                             src="/logo.png"
                             />
                     </div>
-                    <h1 className={cn("text-2xl font-bold}" , montserrat.className)}>
+                    <h1 className={cn("text-2xl font-bold", montserrat.className)}>
                         Infini
                     </h1>
                 </Link>

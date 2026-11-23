@@ -1,8 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable react/react-in-jsx-scope */
 "use client";
-import React from "react";
-
 import axios, { isAxiosError } from "axios";
 import * as z from "zod";
 import { Heading } from "@/components/heading";
@@ -15,8 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-// import { ChatCompletionMessageParam } from "openai";
-import { ChatCompletionMessageParam } from "openai/resources/chat/completions";
+import type { ChatMessage } from "@/lib/ai";
 import { Empty } from "@/components/empty";
 import { Loader } from "@/components/loader";
 import { cn } from "@/lib/utils";
@@ -30,7 +25,7 @@ import toast from "react-hot-toast";
 const CodePage = () => {
     const proModal = useProModal();
     const  router = useRouter();
-    const [messages,setMessages] = useState<ChatCompletionMessageParam[]>([]);
+    const [messages,setMessages] = useState<ChatMessage[]>([]);
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
@@ -41,7 +36,7 @@ const CodePage = () => {
     const isLoading = form.formState.isSubmitting;
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
-            const userMessage:ChatCompletionMessageParam = {
+            const userMessage: ChatMessage = {
                 role: "user",
                 content: values.prompt
             }; 
@@ -86,7 +81,7 @@ const CodePage = () => {
                                 p-4
                                 px-3
                                 md:px-6
-                                focus-within:shadow-sm
+                                focus-within:shadow-xs
                                 grid
                                 grid-cols-12
                                 gap-2
@@ -98,7 +93,7 @@ const CodePage = () => {
                                     <FormItem className="col-span-12 lg:col-span-10">
                                         <FormControl className="m-0 p-0">
                                             <Input 
-                                                className="border-0 outline-none focus-visible:ring-0 focus-visible:ring-transparent"
+                                                className="border-0 outline-hidden focus-visible:ring-0 focus-visible:ring-transparent"
                                                 disabled={isLoading}
                                                 placeholder="Simple toggle button using react hooks"
                                                 {...field}
@@ -122,38 +117,33 @@ const CodePage = () => {
                     {messages.length === 0 && !isLoading && (
                         <Empty label="No conversation started"/>
                     )}
-                    {/* <div className="flex flex-col-reverse gap-y-4">
-                        {messages.map((message) => (
-                            <div key={message.content}>
-                                {message.content}
-                            </div>
-                        ))}
-                    </div> */}
                     <div className="flex flex-col-reverse gap-y-4">
                         {messages.map((message, index) => (
-                            <div key={index} 
+                            <div key={index}
                                 className={cn("p-8 w-full flex items-start gap-x-8 rounded-lg",
                                     message.role === "user" ? "bg-white border border-black/10" : "bg-muted"
                                 )}>
                                 {message.role === "user" ? <UserAvatar /> : <BotAvatar />}
-                                <ReactMarkdown
-                                    components={{
-                                        pre: ({node,...props}) => (
-                                            <div className="overflow-auto w-full my-2 bg-black/10 p-2 rounded-lg">
-                                                <pre {...props} />
-                                            </div>
-                                        ),
-                                        code: ({node,...props}) => (
-                                            <code className="bg-black/10 rounded-lg p-1" {...props} />
-                                        )
-                                    }}
-                                    className="text-sm overflow-hidden leading-7"
-                                >
-                                    {typeof message.content === 'string' ? message.content : ""}
-                                </ReactMarkdown>
+                                {/* react-markdown 10 dropped the className prop, so style a wrapper. */}
+                                <div className="text-sm overflow-hidden leading-7">
+                                    <ReactMarkdown
+                                        components={{
+                                            pre: ({ node, ...props }) => (
+                                                <div className="overflow-auto w-full my-2 bg-black/10 p-2 rounded-lg">
+                                                    <pre {...props} />
+                                                </div>
+                                            ),
+                                            code: ({ node, ...props }) => (
+                                                <code className="bg-black/10 rounded-lg p-1" {...props} />
+                                            )
+                                        }}
+                                    >
+                                        {message.content}
+                                    </ReactMarkdown>
+                                </div>
                             </div>
-  ))}
-</div>
+                        ))}
+                    </div>
 
                 </div>
             </div>

@@ -1,4 +1,3 @@
-/* eslint-disable react/react-in-jsx-scope */
 import { Avatar, AvatarImage } from "./ui/avatar"
 
 export const BotAvatar = () => {

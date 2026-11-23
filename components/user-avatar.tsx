@@ -1,4 +1,3 @@
-/* eslint-disable react/react-in-jsx-scope */
 import { useUser } from "@clerk/nextjs";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 

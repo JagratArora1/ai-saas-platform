@@ -1,7 +1,4 @@
-/* eslint-disable react/react-in-jsx-scope */
 "use client";
-import React from "react";
-
 import axios, { isAxiosError } from "axios";
 import * as z from "zod";
 import { Heading } from "@/components/heading";
@@ -14,8 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-// import { ChatCompletionMessageParam } from "openai";
-import { ChatCompletionMessageParam } from "openai/resources/chat/completions";
+import type { ChatMessage } from "@/lib/ai";
 import { Empty } from "@/components/empty";
 import { Loader } from "@/components/loader";
 import { cn } from "@/lib/utils";
@@ -26,7 +22,7 @@ import toast from "react-hot-toast";
 const ConversationPage = () => {
     const proModal = useProModal();
     const  router = useRouter();
-    const [messages,setMessages] = useState<ChatCompletionMessageParam[]>([]);
+    const [messages,setMessages] = useState<ChatMessage[]>([]);
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
@@ -37,7 +33,7 @@ const ConversationPage = () => {
     const isLoading = form.formState.isSubmitting;
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
-            const userMessage:ChatCompletionMessageParam = {
+            const userMessage: ChatMessage = {
                 role: "user",
                 content: values.prompt
             }; 
@@ -82,7 +78,7 @@ const ConversationPage = () => {
                                 p-4
                                 px-3
                                 md:px-6
-                                focus-within:shadow-sm
+                                focus-within:shadow-xs
                                 grid
                                 grid-cols-12
                                 gap-2
@@ -94,7 +90,7 @@ const ConversationPage = () => {
                                     <FormItem className="col-span-12 lg:col-span-10">
                                         <FormControl className="m-0 p-0">
                                             <Input 
-                                                className="border-0 outline-none focus-visible:ring-0 focus-visible:ring-transparent"
+                                                className="border-0 outline-hidden focus-visible:ring-0 focus-visible:ring-transparent"
                                                 disabled={isLoading}
                                                 placeholder="How do I calculate the radius of a circle?"
                                                 {...field}
@@ -118,36 +114,19 @@ const ConversationPage = () => {
                     {messages.length === 0 && !isLoading && (
                         <Empty label="No conversation started"/>
                     )}
-                    {/* <div className="flex flex-col-reverse gap-y-4">
-                        {messages.map((message) => (
-                            <div key={message.content}>
-                                {message.content}
-                            </div>
-                        ))}
-                    </div> */}
                     <div className="flex flex-col-reverse gap-y-4">
                         {messages.map((message, index) => (
-                            <div key={index} 
+                            <div key={index}
                                 className={cn("p-8 w-full flex items-start gap-x-8 rounded-lg",
                                     message.role === "user" ? "bg-white border border-black/10" : "bg-muted"
                                 )}>
                                 {message.role === "user" ? <UserAvatar /> : <BotAvatar />}
-                                <p className="text-sm">
-                                    {Array.isArray(message.content)
-                                    ? message.content.map((part, i) =>
-                                    typeof part === "string" ? (
-                                        <span key={i}>{part}</span>
-                                            ) : (
-                                        <span key={i}>
-                                            {typeof part === "string" ? part : "text" in part ? part.text : ""}
-                                        </span>
-                                            )
-                                    )
-                                : message.content || ""}
+                                <p className="text-sm whitespace-pre-wrap">
+                                    {message.content}
                                 </p>
                             </div>
-  ))}
-</div>
+                        ))}
+                    </div>
 
                 </div>
             </div>

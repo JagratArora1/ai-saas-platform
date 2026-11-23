@@ -1,4 +1,3 @@
-/* eslint-disable react/react-in-jsx-scope */
 "use client";
 import { Zap } from "lucide-react";
 import { Button } from "./ui/button";
@@ -19,7 +18,7 @@ export const SubscriptionButton = ({
             setLoading(true);
             const response = await axios.get("/api/stripe");
             window.location.href = response.data.url;
-        } catch(error){
+        } catch {
             toast.error("Something went wrong")
         } finally{
             setLoading(false);
@@ -40,7 +39,7 @@ export const SubscriptionButton = ({
 //     try{
 //         const response = await axios.get("/api/stripe");
 //         window.location.href = response.data.url;
-//     } catch(error){
+//     } catch {
 //         console.log("BILLING_ERROR",error);
 //     }
 // }

@@ -1,6 +1,5 @@
 import Image from "next/image";
 
-/* eslint-disable react/react-in-jsx-scope */
 export const Loader = () => {
     return (
         <div className="h-full flex flex-col gap-y-4 items-center justify-center">

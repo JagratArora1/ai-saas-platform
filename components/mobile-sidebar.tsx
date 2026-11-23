@@ -1,10 +1,9 @@
-/* eslint-disable react/react-in-jsx-scope */
 "use client"
 import { Button } from "./ui/button";
 import { Menu } from "lucide-react";
-import { Sheet, SheetContent,SheetTrigger } from "./ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet";
 import Sidebar from "./sidebar";
-import { useState , useEffect } from "react";
+import { useIsClient } from "@/hooks/use-is-client";
 
 interface MobileSidebarProps {
     apiLimitCount: number;
@@ -15,20 +14,18 @@ const MobileSidebar = ({
     apiLimitCount=0,
     isPro=false,
 }:MobileSidebarProps) => {
-        const [isMounted , setIsMounted] = useState(false);
-        useEffect(() => {
-            setIsMounted(true);
-        }, []);
-        if(!isMounted) 
-            return null;
+    const isClient = useIsClient();
+    if(!isClient)
+        return null;
     return(
         <Sheet>
-            <SheetTrigger>
-                <Button asChild variant="ghost" size="icon" className="md:hidden">
-                    <Menu />  
+            <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
+                    <Menu />
                 </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="p-0 w-full">
+            <SheetContent side="left" className="p-0 w-full" aria-describedby={undefined}>
+                <SheetTitle className="sr-only">Navigation</SheetTitle>
                 <Sidebar isPro={isPro} apiLimitCount={apiLimitCount} />
             </SheetContent>
         </Sheet>

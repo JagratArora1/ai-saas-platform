@@ -1,20 +1,12 @@
-/* eslint-disable react/react-in-jsx-scope */
 "use client";
 
-import { useEffect, useState } from "react";
 import { ProModal } from "./pro-modal";
+import { useIsClient } from "@/hooks/use-is-client";
 
 export const ModalProvider = () => {
-    const [isMounted,setIsMounted] = useState(false);
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
-    if(!isMounted){
+    const isClient = useIsClient();
+    if(!isClient){
         return null;
     }
-    return(
-        <>
-            <ProModal />
-        </>
-    )
+    return <ProModal />;
 }

@@ -1,13 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
 import { Card, CardContent } from "./ui/card";
 import { MAX_FREE_COUNTS } from "@/constants";
 import { Progress } from "./ui/progress";
 import { Button } from "./ui/button";
 import { Zap } from "lucide-react";
 import { useProModal } from "@/hooks/use-pro-modal";
+import { useIsClient } from "@/hooks/use-is-client";
 
-/* eslint-disable react/react-in-jsx-scope */
 interface FreeCounterProps{
     apiLimitCount: number;
     isPro: boolean;
@@ -18,11 +17,8 @@ export const FreeCounter = ({
     isPro = false,
 }: FreeCounterProps ) => {
     const proModal = useProModal();
-    const [mounted,setMounted] = useState(false);
-    useEffect(() => {
-        setMounted(true);
-    }, []);
-    if(!mounted){
+    const isClient = useIsClient();
+    if(!isClient){
         return null;
     }
     if(isPro){

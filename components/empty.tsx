@@ -1,6 +1,5 @@
 import Image from "next/image";
 
-/* eslint-disable react/react-in-jsx-scope */
 interface EmptyProps{
     label: string;
 }

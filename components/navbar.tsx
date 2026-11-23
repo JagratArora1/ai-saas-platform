@@ -1,12 +1,12 @@
-/* eslint-disable react/react-in-jsx-scope */
-// import MobileSidebar from "./mobile-sidebar";
 import { UserButton } from "@clerk/nextjs";
 import MobileSidebar from "./mobile-sidebar";
-import { getApiLimitCount } from "@/lib/api-limit";
-import { checkSubscription } from "@/lib/subscription";
-const Navbar = async () => {
-  const apiLimitCount = await getApiLimitCount();
-  const isPro = await checkSubscription();
+
+interface NavbarProps {
+  apiLimitCount: number;
+  isPro: boolean;
+}
+
+const Navbar = ({ apiLimitCount, isPro }: NavbarProps) => {
   return (
     <div className="flex items-center p-4">
       <MobileSidebar isPro={isPro} apiLimitCount={apiLimitCount}/>
@@ -18,4 +18,3 @@ const Navbar = async () => {
 }
 
 export default Navbar;
- 

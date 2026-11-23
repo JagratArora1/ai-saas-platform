@@ -1,5 +1,3 @@
-/* eslint-disable react/jsx-no-undef */
-/* eslint-disable react/react-in-jsx-scope */
 "use client";
 
 import { useProModal } from "@/hooks/use-pro-modal";
@@ -57,7 +55,7 @@ export const ProModal = () => {
             setLoading(true);
             const response = await axios.get("/api/stripe");
             window.location.href = response.data.url;
-        } catch(error){
+        } catch {
             toast.error("Something went wrong")
         } finally{
             setLoading(false);

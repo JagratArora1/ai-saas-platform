@@ -1,6 +1,5 @@
 import { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-/* eslint-disable react/react-in-jsx-scope */
 interface HeadingProps{
     title: string;
     description: string;

@@ -1,7 +1,4 @@
-/* eslint-disable react/react-in-jsx-scope */
 "use client";
-import React from "react";
-
 import axios, { isAxiosError } from "axios";
 import * as z from "zod";
 import { Heading } from "@/components/heading";
@@ -14,13 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-// import { ChatCompletionMessageParam } from "openai";
-// import { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { Empty } from "@/components/empty";
 import { Loader } from "@/components/loader";
-// import { cn } from "@/lib/utils";
-// import { UserAvatar } from "@/components/user-avatar";
-// import { BotAvatar } from "@/components/bot-avatar";
 import { Select,SelectContent,SelectItem,SelectTrigger ,SelectValue } from "@/components/ui/select";
 import { Card, CardFooter } from "@/components/ui/card";
 import Image from "next/image";
@@ -35,7 +27,7 @@ const ImagePage = () => {
         defaultValues: {
             prompt: "",
             amount: "1",
-            resolution: "512x512"
+            resolution: "1024x1024"
         }
     });
     
@@ -44,8 +36,8 @@ const ImagePage = () => {
         try{
             setImages([]);
             const response = await axios.post("/api/image",values);
-            const urls = response.data.map((image: {url:string}) => image.url);
-            setImages(urls);
+            // The API returns data: URLs (base64 JPEGs).
+            setImages(response.data as string[]);
             form.reset();
         } catch(error: unknown){
             if (isAxiosError(error) && error.response?.status === 403) {
@@ -80,7 +72,7 @@ const ImagePage = () => {
                                 p-4
                                 px-3
                                 md:px-6
-                                focus-within:shadow-sm
+                                focus-within:shadow-xs
                                 grid
                                 grid-cols-12
                                 gap-2
@@ -92,7 +84,7 @@ const ImagePage = () => {
                                     <FormItem className="col-span-12 lg:col-span-6">
                                         <FormControl className="m-0 p-0">
                                             <Input 
-                                                className="border-0 outline-none focus-visible:ring-0 focus-visible:ring-transparent"
+                                                className="border-0 outline-hidden focus-visible:ring-0 focus-visible:ring-transparent"
                                                 disabled={isLoading}
                                                 placeholder="A picture of a horse in swiss alps"
                                                 {...field}
@@ -177,26 +169,27 @@ const ImagePage = () => {
                         <Empty label="No images generated"/>
                     )}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mt-8">
-                        {images.map((src) => (
+                        {images.map((src, index) => (
                             <Card
-                                key={src}
+                                key={index}
                                 className="rounded-lg overflow-hidden"
                             >
                                 <div className="relative aspect-square">
-                                    <Image 
-                                        alt="Image"
+                                    <Image
+                                        alt="Generated image"
                                         fill
+                                        sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                                        className="object-cover"
                                         src={src}
                                     />
                                 </div>
                                 <CardFooter className="p-2">
-                                    <Button 
-                                        onClick={() => window.open(src)} 
-                                        variant="secondary" 
-                                        className="w-full"
-                                    >
-                                        <Download className="h-4 w-4 mr-2"/>
-                                        Download
+                                    {/* Browsers block window.open() on data: URLs, so download through a link. */}
+                                    <Button asChild variant="secondary" className="w-full">
+                                        <a href={src} download={`infini-image-${index + 1}.jpg`}>
+                                            <Download className="h-4 w-4 mr-2"/>
+                                            Download
+                                        </a>
                                     </Button>
                                 </CardFooter>
                             </Card>

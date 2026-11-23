@@ -1,7 +1,4 @@
-/* eslint-disable react/react-in-jsx-scope */
 "use client";
-import React from "react";
-
 import axios, { isAxiosError } from "axios";
 import * as z from "zod";
 import { Heading } from "@/components/heading";
@@ -14,15 +11,10 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-// import { ChatCompletionMessageParam } from "openai";
-// import { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { Empty } from "@/components/empty";
 import { Loader } from "@/components/loader";
 import { useProModal } from "@/hooks/use-pro-modal";
 import toast from "react-hot-toast";
-// import { cn } from "@/lib/utils";
-// import { UserAvatar } from "@/components/user-avatar";
-// import { BotAvatar } from "@/components/bot-avatar";
 const VideoPage = () => {
     const proModal = useProModal();
     const  router = useRouter();
@@ -39,7 +31,7 @@ const VideoPage = () => {
         try{
             setVideo(undefined);
             const response = await axios.post("/api/video", values);
-            setVideo(response.data[0]);
+            setVideo(response.data.video);
             form.reset();
         } catch(error: unknown){
             if (isAxiosError(error) && error.response?.status === 403) {
@@ -74,7 +66,7 @@ const VideoPage = () => {
                                 p-4
                                 px-3
                                 md:px-6
-                                focus-within:shadow-sm
+                                focus-within:shadow-xs
                                 grid
                                 grid-cols-12
                                 gap-2
@@ -86,7 +78,7 @@ const VideoPage = () => {
                                     <FormItem className="col-span-12 lg:col-span-10">
                                         <FormControl className="m-0 p-0">
                                             <Input 
-                                                className="border-0 outline-none focus-visible:ring-0 focus-visible:ring-transparent"
+                                                className="border-0 outline-hidden focus-visible:ring-0 focus-visible:ring-transparent"
                                                 disabled={isLoading}
                                                 placeholder="Clown fish swimming around a coral reef"
                                                 {...field}
