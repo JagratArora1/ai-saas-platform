@@ -4,6 +4,7 @@ import OpenAI from "openai";
 import { increaseApiLimit, checkApiLimit } from "@/lib/api-limit";
 import { checkSubscription } from "@/lib/subscription";
 import { CHAT_MODEL, chatMessagesSchema } from "@/lib/ai";
+import { logError } from "@/lib/log-error";
 
 export const maxDuration = 60;
 
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
             content: response.choices[0]?.message.content ?? "",
         });
     } catch (error) {
-        console.error("[CONVERSATION_ERROR]", error);
+        logError("[CONVERSATION_ERROR]", error);
         return new NextResponse("Internal Error", { status: 500 });
     }
 }

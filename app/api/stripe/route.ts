@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import prismadb from "@/lib/prismadb";
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
+import { logError } from "@/lib/log-error";
 
 const settingsUrl = absoluteUrl("/settings");
 
@@ -56,7 +57,7 @@ export async function GET() {
         });
         return NextResponse.json({ url: stripeSession.url });
     } catch (error) {
-        console.error("[STRIPE_ERROR]", error);
+        logError("[STRIPE_ERROR]", error);
         return new NextResponse("Internal Error", { status: 500 });
     }
 }

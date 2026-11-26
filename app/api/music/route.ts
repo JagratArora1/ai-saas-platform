@@ -4,6 +4,7 @@ import Replicate, { type FileOutput } from "replicate";
 import { increaseApiLimit, checkApiLimit } from "@/lib/api-limit";
 import { checkSubscription } from "@/lib/subscription";
 import { MUSIC_MODEL, promptSchema } from "@/lib/ai";
+import { logError } from "@/lib/log-error";
 
 export const maxDuration = 300;
 
@@ -43,7 +44,7 @@ export async function POST(req: Request) {
         }
         return NextResponse.json({ audio: `data:${audio.type || "audio/mpeg"};base64,${base64Audio}` });
     } catch (error) {
-        console.error("[MUSIC_ERROR]", error);
+        logError("[MUSIC_ERROR]", error);
         return new NextResponse("Internal Error", { status: 500 });
     }
 }

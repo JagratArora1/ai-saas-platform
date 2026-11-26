@@ -4,6 +4,7 @@ import Replicate, { type FileOutput } from "replicate";
 import { increaseApiLimit, checkApiLimit } from "@/lib/api-limit";
 import { checkSubscription } from "@/lib/subscription";
 import { VIDEO_MODEL, promptSchema } from "@/lib/ai";
+import { logError } from "@/lib/log-error";
 
 export const maxDuration = 300;
 
@@ -40,7 +41,7 @@ export async function POST(req: Request) {
         }
         return NextResponse.json({ video });
     } catch (error) {
-        console.error("[VIDEO_ERROR]", error);
+        logError("[VIDEO_ERROR]", error);
         return new NextResponse("Internal Error", { status: 500 });
     }
 }
