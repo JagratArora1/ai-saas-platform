@@ -7,21 +7,15 @@ export const increaseApiLimit = async () => {
     if(!userId){
         return;
     }
-    const userApiLimit = await prismadb.userApiLimit.findUnique({
-        where: {
-            userId
-        }
+    // Count in the database, in one statement. Reading the count and writing
+    // count + 1 back loses increments when a user's requests overlap (each
+    // request saw the same count), and two first requests both tried to create
+    // the row, so one failed on the unique userId after its generation ran.
+    await prismadb.userApiLimit.upsert({
+        where: { userId },
+        create: { userId, count: 1 },
+        update: { count: { increment: 1 } },
     });
-    if(userApiLimit){
-        await prismadb.userApiLimit.update({
-            where: {userId: userId},
-            data: {count: userApiLimit.count + 1},
-        });
-    } else{
-        await prismadb.userApiLimit.create({
-            data: { userId: userId , count:1 }
-        });
-    }
 };
 
 export const checkApiLimit = async () => {
