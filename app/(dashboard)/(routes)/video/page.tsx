@@ -2,7 +2,7 @@
 import axios, { isAxiosError } from "axios";
 import * as z from "zod";
 import { Heading } from "@/components/heading";
-import { VideoIcon } from "lucide-react";
+import { Download, VideoIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { formSchema } from "./constants";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -103,9 +103,17 @@ const VideoPage = () => {
                         <Empty label="No video generated"/>
                     )}
                     {video && (
-                        <video controls className="w-full aspect-video mt-8 rounded-lg border bg-black">
-                            <source src={video} />
-                        </video>
+                        <>
+                            <video controls className="w-full aspect-video mt-8 rounded-lg border bg-black">
+                                <source src={video} />
+                            </video>
+                            <Button asChild variant="secondary">
+                                <a href={`/api/download?url=${encodeURIComponent(video)}`}>
+                                    <Download className="h-4 w-4 mr-2"/>
+                                    Download
+                                </a>
+                            </Button>
+                        </>
                     )}
                 </div>
             </div>
