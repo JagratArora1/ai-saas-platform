@@ -4,6 +4,7 @@ import prismadb from "@/lib/prismadb";
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 import { logError } from "@/lib/log-error";
+import { chooseBillingAction } from "@/lib/billing";
 
 const settingsUrl = absoluteUrl("/settings");
 
@@ -20,9 +21,14 @@ export async function GET() {
             }
         });
 
-        if (userSubscription && userSubscription.stripeCustomerId) {
+        const action = chooseBillingAction(
+            userSubscription,
+            user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress,
+            Date.now(),
+        );
+        if (action.type === "portal") {
             const stripeSession = await stripe.billingPortal.sessions.create({
-                customer: userSubscription.stripeCustomerId,
+                customer: action.customer,
                 return_url: settingsUrl,
             });
             return NextResponse.json({ url: stripeSession.url });
@@ -34,7 +40,7 @@ export async function GET() {
             cancel_url: settingsUrl,
             mode: "subscription",
             billing_address_collection: "auto",
-            customer_email: user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress,
+            ...action.checkoutCustomer,
             line_items: [
                 {
                     price_data: {
