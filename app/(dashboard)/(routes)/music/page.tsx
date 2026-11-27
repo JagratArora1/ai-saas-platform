@@ -37,6 +37,9 @@ const MusicPage = () => {
             if (isAxiosError(error) && error.response?.status === 403) {
                 proModal.onOpen();
             }
+            else if (isAxiosError(error) && error.response?.status === 503) {
+                toast.error("Free generation quota reached. Please try again later.");
+            }
             else{
                 toast.error("Something went wrong")
             }
@@ -93,6 +96,8 @@ const MusicPage = () => {
                         </form>
                     </Form>
                 </div>
+                {/* Attribution for Stable Audio 3, which is under the Stability AI Community License. */}
+                <p className="mt-2 text-xs text-muted-foreground">Powered by Stability AI</p>
                 <div className="space-y-4 mt-4">
                     {isLoading && (
                         <div className="p-8 rounded-lg w-full flex items-center justify-center bg-muted">

@@ -37,6 +37,9 @@ const VideoPage = () => {
             if (isAxiosError(error) && error.response?.status === 403) {
                 proModal.onOpen();
             }
+            else if (isAxiosError(error) && error.response?.status === 503) {
+                toast.error("Free generation quota reached. Please try again later.");
+            }
             else{
                 toast.error("Something went wrong")
             }
@@ -93,6 +96,8 @@ const VideoPage = () => {
                         </form>
                     </Form>
                 </div>
+                {/* zeroscope_v2_576w is licensed CC BY-NC 4.0. */}
+                <p className="mt-2 text-xs text-muted-foreground">Video by zeroscope v2 (non-commercial licence)</p>
                 <div className="space-y-4 mt-4">
                     {isLoading && (
                         <div className="p-8 rounded-lg w-full flex items-center justify-center bg-muted">
