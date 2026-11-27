@@ -4,6 +4,7 @@ import OpenAI from "openai";
 import { increaseApiLimit, checkApiLimit } from "@/lib/api-limit";
 import { checkSubscription } from "@/lib/subscription";
 import { IMAGE_MODEL, imageRequestSchema } from "@/lib/ai";
+import { logError } from "@/lib/log-error";
 
 export const maxDuration = 120;
 
@@ -51,7 +52,7 @@ export async function POST(req: Request) {
         }
         return NextResponse.json(images);
     } catch (error) {
-        console.error("[IMAGE_ERROR]", error);
+        logError("[IMAGE_ERROR]", error);
         return new NextResponse("Internal Error", { status: 500 });
     }
 }
