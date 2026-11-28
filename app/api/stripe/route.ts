@@ -8,7 +8,10 @@ import { chooseBillingAction } from "@/lib/billing";
 
 const settingsUrl = absoluteUrl("/settings");
 
-export async function GET() {
+// POST, not GET: this creates a Stripe session. Browsers send the session
+// cookie with cross-site GET navigations, so with GET a plain link on any
+// site (or a link prefetcher) could create sessions for a signed-in user.
+export async function POST() {
     try {
         const { userId } = await auth();
         const user = await currentUser();

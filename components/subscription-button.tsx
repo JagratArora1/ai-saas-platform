@@ -16,7 +16,7 @@ export const SubscriptionButton = ({
     const onClick = async () => {
         try{
             setLoading(true);
-            const response = await axios.get("/api/stripe");
+            const response = await axios.post("/api/stripe");
             window.location.href = response.data.url;
         } catch {
             toast.error("Something went wrong")
@@ -31,20 +31,3 @@ export const SubscriptionButton = ({
         </Button>
     )
 }
-
-
-
-    
-// const onClick = async => {
-//     try{
-//         const response = await axios.get("/api/stripe");
-//         window.location.href = response.data.url;
-//     } catch {
-//         console.log("BILLING_ERROR",error);
-//     }
-// }
-// return (
-//     <Button variant={ispro ? "default":"premium"} onClick={onclick}>
-//         {isPro ? "Manage Subscription" : "Upgrade"}
-//         {!isPro && <Zap className="w-4 h-4 ml-2 fill-white"/>}
-//     </Button>
