@@ -21,19 +21,33 @@ const invoiceSubscriptionId = (invoice: Stripe.Invoice) => {
     return typeof subscription === "string" ? subscription : subscription.id;
 };
 
+// Names the failure for the logs without its message, which can quote the
+// signature header or details of the payload.
+const errorName = (error: unknown) => {
+    if (error instanceof Stripe.errors.StripeError) {
+        return error.type;
+    }
+    return error instanceof Error ? error.name : "Non-Error value thrown";
+};
+
 export async function POST(req: Request) {
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+        console.error("[STRIPE_WEBHOOK] STRIPE_WEBHOOK_SECRET is not set");
+        return new NextResponse("Webhook not configured", { status: 500 });
+    }
+    const signature = (await headers()).get("Stripe-Signature");
+    if (!signature) {
+        return new NextResponse("Missing Stripe-Signature header", { status: 400 });
+    }
     const body = await req.text();
-    const signature = (await headers()).get("Stripe-Signature") as string;
     let event: Stripe.Event;
     try {
-        event = stripe.webhooks.constructEvent(
-            body,
-            signature,
-            process.env.STRIPE_WEBHOOK_SECRET!
-        );
+        event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return new NextResponse(`webhook Error: ${message}`, { status: 400 });
+        // The caller learns only that the event was rejected.
+        console.warn("[STRIPE_WEBHOOK] Rejected an event:", errorName(error));
+        return new NextResponse("Invalid webhook", { status: 400 });
     }
 
     if (event.type === "checkout.session.completed") {
