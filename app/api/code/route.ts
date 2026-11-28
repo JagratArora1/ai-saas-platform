@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
-import { increaseApiLimit, checkApiLimit } from "@/lib/api-limit";
+import { refundOnFailure, reserveApiLimit } from "@/lib/api-limit";
 import { checkSubscription } from "@/lib/subscription";
 import { CHAT_MODEL, chatMessagesSchema } from "@/lib/ai";
 import { logError } from "@/lib/log-error";
@@ -27,21 +27,22 @@ export async function POST(req: Request) {
         if (!messages.success) {
             return new NextResponse("Messages are required", { status: 400 });
         }
-        const [freeTrial, isPro] = await Promise.all([checkApiLimit(), checkSubscription()]);
-        if (!freeTrial && !isPro) {
+        // Free users spend a generation before the paid call; it is given back if the call fails.
+        const isPro = await checkSubscription();
+        const reserved = isPro ? false : await reserveApiLimit();
+        if (!isPro && !reserved) {
             return new NextResponse("Free trial has expired.", { status: 403 });
         }
 
         const openai = new OpenAI();
-        const response = await openai.chat.completions.create({
-            model: CHAT_MODEL,
-            reasoning_effort: "low",
-            messages: [instructionMessage, ...messages.data],
-        });
+        const response = await refundOnFailure(reserved, () =>
+            openai.chat.completions.create({
+                model: CHAT_MODEL,
+                reasoning_effort: "low",
+                messages: [instructionMessage, ...messages.data],
+            }),
+        );
 
-        if (!isPro) {
-            await increaseApiLimit();
-        }
         return NextResponse.json({
             role: "assistant",
             content: response.choices[0]?.message.content ?? "",
