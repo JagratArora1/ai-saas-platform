@@ -1,26 +1,31 @@
 "use client";
 import axios, { isAxiosError } from "axios";
 import * as z from "zod";
-import { Heading } from "@/components/heading";
-import { Code } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { RotateCcw } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
 import { formSchema } from "./constants";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { Form } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ChatMessage } from "@/lib/ai";
-import { Empty } from "@/components/empty";
-import { Loader } from "@/components/loader";
-import { cn } from "@/lib/utils";
-import { UserAvatar } from "@/components/user-avatar";
-import { BotAvatar } from "@/components/bot-avatar";
-import ReactMarkdown from "react-markdown";
+import { getTool } from "@/lib/tools";
+import { PageHeader } from "@/components/page-header";
+import { PromptComposer } from "@/components/prompt-composer";
+import { EmptyState } from "@/components/empty-state";
+import { ChatThread } from "@/components/chat-thread";
 import { useProModal } from "@/hooks/use-pro-modal";
 import toast from "react-hot-toast";
 
+const tool = getTool("code");
+
+const examples = [
+    "A React hook that debounces a value",
+    "A Python script that renames photos by the date they were taken",
+    "An SQL query for the top five customers by total order value",
+    "A responsive pricing table with Tailwind CSS",
+];
 
 const CodePage = () => {
     const proModal = useProModal();
@@ -32,14 +37,14 @@ const CodePage = () => {
             prompt: ""
         }
     });
-    
+
     const isLoading = form.formState.isSubmitting;
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
             const userMessage: ChatMessage = {
                 role: "user",
                 content: values.prompt
-            }; 
+            };
             const newMessages = [...messages, userMessage];
 
             const response = await axios.post("/api/code",{
@@ -60,92 +65,59 @@ const CodePage = () => {
         }
     };
 
-    return(
-        <div>
-            <Heading 
-                title="Code Generation"
-                description="Generate code using descriptive text"
-                icon={Code}
-                iconColor="text-green-700"
-                bgcolor="bg-green-700/10"
-            />
-            <div className="px-4 lg:px-8">
-                <div>
-                    <Form {...form}>
-                        <form 
-                            onSubmit={form.handleSubmit(onSubmit)}
-                            className="
-                                rounded-lg
-                                border
-                                w-full
-                                p-4
-                                px-3
-                                md:px-6
-                                focus-within:shadow-xs
-                                grid
-                                grid-cols-12
-                                gap-2
-                            "
-                            >
-                            <FormField 
-                                name="prompt"
-                                render={({field}) => (
-                                    <FormItem className="col-span-12 lg:col-span-10">
-                                        <FormControl className="m-0 p-0">
-                                            <Input 
-                                                className="border-0 outline-hidden focus-visible:ring-0 focus-visible:ring-transparent"
-                                                disabled={isLoading}
-                                                placeholder="Simple toggle button using react hooks"
-                                                {...field}
-                                            />
-                                        </FormControl>
-                                    </FormItem>
-                                )}
-                            />
-                            <Button className="col-span-12 lg:col-span-2 w-full" disabled={isLoading}>
-                                Generate
-                            </Button>
-                        </form>
-                    </Form>
-                </div>
-                <div className="space-y-4 mt-4">
-                    {isLoading && (
-                        <div className="p-8 rounded-lg w-full flex items-center justify-center bg-muted">
-                            <Loader />
-                        </div>
-                    )}
-                    {messages.length === 0 && !isLoading && (
-                        <Empty label="No conversation started"/>
-                    )}
-                    <div className="flex flex-col-reverse gap-y-4">
-                        {messages.map((message, index) => (
-                            <div key={index}
-                                className={cn("p-8 w-full flex items-start gap-x-8 rounded-lg",
-                                    message.role === "user" ? "bg-white border border-black/10" : "bg-muted"
-                                )}>
-                                {message.role === "user" ? <UserAvatar /> : <BotAvatar />}
-                                {/* react-markdown 10 dropped the className prop, so style a wrapper. */}
-                                <div className="text-sm overflow-hidden leading-7">
-                                    <ReactMarkdown
-                                        components={{
-                                            pre: ({ node, ...props }) => (
-                                                <div className="overflow-auto w-full my-2 bg-black/10 p-2 rounded-lg">
-                                                    <pre {...props} />
-                                                </div>
-                                            ),
-                                            code: ({ node, ...props }) => (
-                                                <code className="bg-black/10 rounded-lg p-1" {...props} />
-                                            )
-                                        }}
-                                    >
-                                        {message.content}
-                                    </ReactMarkdown>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+    // The prompt stays in the (disabled) box while it is being answered.
+    const prompt = useWatch({ control: form.control, name: "prompt" });
+    const fillExample = (example: string) => {
+        form.setValue("prompt", example, { shouldValidate: true });
+        form.setFocus("prompt");
+    };
 
-                </div>
+    return(
+        <div className="mx-auto w-full max-w-4xl">
+            <PageHeader
+                title={tool.label}
+                description={tool.description}
+                icon={tool.icon}
+                accent={tool.accent}
+                meta={tool.poweredBy}
+                actions={
+                    messages.length > 0 && (
+                        <Button variant="outline" size="sm" onClick={() => setMessages([])} disabled={isLoading}>
+                            <RotateCcw aria-hidden />
+                            New session
+                        </Button>
+                    )
+                }
+            />
+            <Form {...form}>
+                <PromptComposer
+                    onSubmit={form.handleSubmit(onSubmit)}
+                    isLoading={isLoading}
+                    label="Describe the code you need"
+                    placeholder="Describe the code you need, e.g. a simple toggle button using React hooks"
+                    submitLabel="Generate"
+                    loadingLabel="Writing code…"
+                    maxLength={20_000}
+                    accent={tool.accent}
+                />
+            </Form>
+            <div className="mt-8">
+                {messages.length === 0 && !isLoading ? (
+                    <EmptyState
+                        icon={tool.icon}
+                        accent={tool.accent}
+                        title="Describe what you want to build"
+                        description="Name the language or framework for the best results. Follow-up requests build on the code so far, until you start a new session."
+                        examples={examples}
+                        onExampleSelect={fillExample}
+                    />
+                ) : (
+                    <ChatThread
+                        label="Code generation history"
+                        messages={messages}
+                        pendingPrompt={isLoading && prompt ? prompt : undefined}
+                    />
+                )}
             </div>
         </div>
     );
