@@ -1,5 +1,5 @@
 "use client";
-import { Zap } from "lucide-react";
+import { CreditCard, LoaderCircle, Zap } from "lucide-react";
 import { Button } from "./ui/button";
 import axios from "axios";
 import { useState } from "react";
@@ -25,9 +25,21 @@ export const SubscriptionButton = ({
         }
     }
     return(
-        <Button disabled={loading} variant={isPro ? "default":"premium"} onClick={onClick}>
-            {isPro ? "Manage Subscription" : "Upgrade"}
-            {!isPro && <Zap className="w-4 h-4 ml-2 fill-white"/>}
+        <Button
+            disabled={loading}
+            variant={isPro ? "outline" : "premium"}
+            onClick={onClick}
+            aria-busy={loading}
+            className="min-w-48"
+        >
+            {loading ? (
+                <LoaderCircle aria-hidden className="animate-spin" />
+            ) : isPro ? (
+                <CreditCard aria-hidden />
+            ) : (
+                <Zap aria-hidden className="fill-white" />
+            )}
+            {loading ? "Opening Stripe…" : isPro ? "Manage subscription" : "Upgrade to Pro"}
         </Button>
     )
 }
