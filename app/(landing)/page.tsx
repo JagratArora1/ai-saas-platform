@@ -1,14 +1,26 @@
-import { LandingContent } from "@/components/landing-content";
-import { LandingHero } from "@/components/landing-hero";
-import { LandingNavbar } from "@/components/landing-navbar";
+import { LandingNavbar } from "@/components/landing/navbar";
+import { LandingHero } from "@/components/landing/hero";
+import { ToolsSection } from "@/components/landing/tools-section";
+import { HowItWorks } from "@/components/landing/how-it-works";
+import { Pricing } from "@/components/landing/pricing";
+import { Faq } from "@/components/landing/faq";
+import { FinalCta } from "@/components/landing/final-cta";
+import { LandingFooter } from "@/components/landing/footer";
 
 const LandingPage = () => {
     return (
-        <div className="h-full">
+        <>
             <LandingNavbar />
-            <LandingHero />
-            <LandingContent />
-        </div>
+            <main id="main-content" tabIndex={-1} className="outline-hidden">
+                <LandingHero />
+                <ToolsSection />
+                <HowItWorks />
+                <Pricing />
+                <Faq />
+                <FinalCta />
+            </main>
+            <LandingFooter />
+        </>
     );
 }
 
