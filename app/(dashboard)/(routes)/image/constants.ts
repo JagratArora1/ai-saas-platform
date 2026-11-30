@@ -11,23 +11,23 @@ export const formSchema = z.object({
 export const amountOptions = [
     {
         value:"1",
-        label:"1 Photo",
+        label:"1 image",
     },
     {
         value:"2",
-        label:"2 Photos",
+        label:"2 images",
     },
     {
         value:"3",
-        label:"3 Photos",
+        label:"3 images",
     },
     {
         value:"4",
-        label:"4 Photos",
+        label:"4 images",
     },
     {
         value:"5",
-        label:"5 Photos",
+        label:"5 images",
     }
 ];
 
@@ -35,14 +35,14 @@ export const amountOptions = [
 export const resolutionOptions = [
     {
         value:"1024x1024",
-        label:"1024x1024",
+        label:"Square · 1024×1024",
     },
     {
         value:"1536x1024",
-        label:"1536x1024",
+        label:"Landscape · 1536×1024",
     },
     {
         value:"1024x1536",
-        label:"1024x1536",
+        label:"Portrait · 1024×1536",
     }
 ];

@@ -1,20 +1,36 @@
 "use client";
 import axios, { isAxiosError } from "axios";
 import * as z from "zod";
-import { Heading } from "@/components/heading";
-import { VideoIcon } from "lucide-react";
+import { Download, Info } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { formSchema } from "./constants";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { Form } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Empty } from "@/components/empty";
-import { Loader } from "@/components/loader";
+import { SPACE_TIMEOUT_MS } from "@/lib/ai";
+import { getTool } from "@/lib/tools";
+import { PageHeader } from "@/components/page-header";
+import { PromptComposer } from "@/components/prompt-composer";
+import { EmptyState } from "@/components/empty-state";
+import { GenerationProgress } from "@/components/generation-progress";
 import { useProModal } from "@/hooks/use-pro-modal";
 import toast from "react-hot-toast";
+
+const tool = getTool("video");
+
+const examples = [
+    "Clown fish swimming around a coral reef",
+    "Waves crashing on a rocky shore at sunset",
+    "A paper boat floating down a rainy street",
+    "Time-lapse of clouds rolling over mountains",
+];
+
+// The route gives the Space this long before it stops waiting.
+const maxMinutes = Math.ceil(SPACE_TIMEOUT_MS / 60_000);
+
 const VideoPage = () => {
     const proModal = useProModal();
     const  router = useRouter();
@@ -25,7 +41,7 @@ const VideoPage = () => {
             prompt: ""
         }
     });
-    
+
     const isLoading = form.formState.isSubmitting;
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
@@ -48,71 +64,77 @@ const VideoPage = () => {
         }
     };
 
+    const fillExample = (example: string) => {
+        form.setValue("prompt", example, { shouldValidate: true });
+        form.setFocus("prompt");
+    };
+
     return(
-        <div>
-            <Heading 
-                title="Video Generation"
-                description="Turn your prompt into video."
-                icon={VideoIcon}
-                iconColor="text-orange-700"
-                bgcolor="bg-orange-700/10"
+        <div className="mx-auto w-full max-w-4xl">
+            <PageHeader
+                title={tool.label}
+                description={tool.description}
+                icon={tool.icon}
+                accent={tool.accent}
+                meta={tool.poweredBy}
             />
-            <div className="px-4 lg:px-8">
-                <div>
-                    <Form {...form}>
-                        <form 
-                            onSubmit={form.handleSubmit(onSubmit)}
-                            className="
-                                rounded-lg
-                                border
-                                w-full
-                                p-4
-                                px-3
-                                md:px-6
-                                focus-within:shadow-xs
-                                grid
-                                grid-cols-12
-                                gap-2
-                            "
-                            >
-                            <FormField 
-                                name="prompt"
-                                render={({field}) => (
-                                    <FormItem className="col-span-12 lg:col-span-10">
-                                        <FormControl className="m-0 p-0">
-                                            <Input 
-                                                className="border-0 outline-hidden focus-visible:ring-0 focus-visible:ring-transparent"
-                                                disabled={isLoading}
-                                                placeholder="Clown fish swimming around a coral reef"
-                                                {...field}
-                                            />
-                                        </FormControl>
-                                    </FormItem>
-                                )}
-                            />
-                            <Button className="col-span-12 lg:col-span-2 w-full" disabled={isLoading}>
-                                Generate
-                            </Button>
-                        </form>
-                    </Form>
-                </div>
-                {/* zeroscope_v2_576w is licensed CC BY-NC 4.0. */}
-                <p className="mt-2 text-xs text-muted-foreground">Video by zeroscope v2 (non-commercial licence)</p>
-                <div className="space-y-4 mt-4">
-                    {isLoading && (
-                        <div className="p-8 rounded-lg w-full flex items-center justify-center bg-muted">
-                            <Loader />
-                        </div>
-                    )}
-                    {!video && !isLoading && (
-                        <Empty label="No video generated"/>
-                    )}
-                    {video && (
-                        <video controls className="w-full aspect-video mt-8 rounded-lg border bg-black">
+            <Form {...form}>
+                <PromptComposer
+                    onSubmit={form.handleSubmit(onSubmit)}
+                    isLoading={isLoading}
+                    label="Describe the video"
+                    placeholder="Describe a scene, e.g. clown fish swimming around a coral reef"
+                    submitLabel="Generate"
+                    maxLength={1_000}
+                    accent={tool.accent}
+                />
+            </Form>
+            {/* zeroscope_v2_576w is licensed CC BY-NC 4.0. */}
+            <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
+                <Info aria-hidden className="mt-px size-3.5 shrink-0" />
+                <span>
+                    Video by zeroscope v2 (non-commercial licence). It runs on a free shared GPU, so a clip
+                    can take up to {maxMinutes} minutes.
+                </span>
+            </p>
+            <div className="mt-8">
+                {isLoading && (
+                    <GenerationProgress
+                        label="Rendering your video…"
+                        hint={`Free GPUs are shared, so this can take up to ${maxMinutes} minutes. Keep this page open.`}
+                        accent={tool.accent}
+                    >
+                        <Skeleton className="aspect-video w-full rounded-2xl" />
+                    </GenerationProgress>
+                )}
+                {!video && !isLoading && (
+                    <EmptyState
+                        icon={tool.icon}
+                        accent={tool.accent}
+                        title="No video yet"
+                        description="Describe one simple scene with a clear subject and motion. Short, visual prompts work best."
+                        examples={examples}
+                        onExampleSelect={fillExample}
+                    />
+                )}
+                {video && (
+                    <figure className="overflow-hidden rounded-2xl border bg-card shadow-soft motion-safe:animate-fade-up">
+                        <video controls playsInline className="aspect-video w-full bg-black">
                             <source src={video} />
                         </video>
-                    )}
-                </div>
+                        <figcaption className="flex flex-wrap items-center justify-between gap-2 p-3">
+                            <span className="text-xs text-muted-foreground">
+                                Video by zeroscope v2 (CC BY-NC 4.0, non-commercial use)
+                            </span>
+                            <Button asChild variant="secondary" size="sm">
+                                <a href={video} download="infini-video.mp4">
+                                    <Download aria-hidden />
+                                    Download
+                                </a>
+                            </Button>
+                        </figcaption>
+                    </figure>
+                )}
             </div>
         </div>
     );
